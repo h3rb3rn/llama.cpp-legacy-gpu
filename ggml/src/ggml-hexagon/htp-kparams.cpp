@@ -2790,8 +2790,12 @@ static bool htp_kparams_solve_ssm_conv(
     if (n_t == 1) {
         kparams->d_inner_tile = d_inner_per_hvx;
     } else {
-        const uint32_t src1_raw_bytes    = hex_round_up(d_inner_per_hvx * d_conv * sizeof(float), 128) + 128;
-        const uint32_t src1_T_bytes      = hex_round_up(d_conv * d_inner_per_hvx * sizeof(float), 128);
+        const size_t src1_bytes = (size_t) d_inner_per_hvx * d_conv * sizeof(float);
+        if (src1_bytes > UINT32_MAX - 255) {
+            return false;
+        }
+        const uint32_t src1_raw_bytes    = hex_round_up((uint32_t) src1_bytes, 128) + 128;
+        const uint32_t src1_T_bytes      = hex_round_up((uint32_t) src1_bytes, 128);
         const uint32_t vtcm_src1_per_hvx = src1_raw_bytes + src1_T_bytes;
 
         const size_t   vtcm_budget     = vtcm_size / n_hvx;
@@ -4889,7 +4893,8 @@ static bool htp_kparams_conv2d_win(
         return false;
     }
 
-    const bool w_rows = src0->nb[0] == es && (KH == 1 || src0->nb[1] == KW * es) && (Cin == 1 || src0->nb[2] == KW * KH * es);
+    const bool w_rows = src0->nb[0] == es && (KH == 1 || src0->nb[1] == (size_t) KW * es) &&
+                        (Cin == 1 || src0->nb[2] == (size_t) KW * KH * es);
     const bool co_c   = (Cout == 1 || src0->nb[3] == es) && (Cin == 1 || src0->nb[2] >= (std::min)(Cout, 32u) * es);
     if (!w_rows && !co_c) {
         return false;
@@ -5177,13 +5182,16 @@ static bool htp_kparams_conv2d_tiled(
     const bool   whcn   = g.is3d || src1->nb[0] == x_es;
     const bool   cwhn   = !whcn && src1->nb[2] == x_es && src1->nb[0] == g.Cin * x_es;
     const bool   co_c   = g.Cout == 1 || src0->nb[3] == g.es;
-    const bool   w_rows = g.is3d || (whcn && src0->nb[0] == g.es && (g.KH == 1 || src0->nb[1] == g.KW * g.es) && (g.Cin == 1 || src0->nb[2] == g.KW * g.KH * g.es));
+    const bool w_rows = g.is3d || (whcn && src0->nb[0] == g.es && (g.KH == 1 || src0->nb[1] == (size_t) g.KW * g.es) &&
+                                   (g.Cin == 1 || src0->nb[2] == (size_t) g.KW * g.KH * g.es));
     const size_t ks     = whcn ? src0->nb[0] : src0->nb[2];
     bool         kmajor = false;
     if (whcn) {
-        kmajor = co_c && ks >= g.Cout * g.es && (g.KH == 1 || src0->nb[1] == g.KW * ks) && (g.Cin == 1 || src0->nb[2] == g.KW * g.KH * ks);
+        kmajor = co_c && ks >= (size_t) g.Cout * g.es && (g.KH == 1 || src0->nb[1] == (size_t) g.KW * ks) &&
+                 (g.Cin == 1 || src0->nb[2] == (size_t) g.KW * g.KH * ks);
     } else if (cwhn) {
-        kmajor = co_c && ks >= g.Cout * g.es && src0->nb[0] == g.Cin * ks && (g.KH == 1 || src0->nb[1] == g.KW * g.Cin * ks);
+        kmajor = co_c && ks >= (size_t) g.Cout * g.es && src0->nb[0] == (size_t) g.Cin * ks &&
+                 (g.KH == 1 || src0->nb[1] == (size_t) g.KW * g.Cin * ks);
     }
     if (!w_rows && !kmajor) {
         return false;
@@ -5743,7 +5751,7 @@ static bool htp_kparams_solve_dsv4_hc_pre_impl(
     while (block_chunks > 16) {
         const uint32_t stride = std::max<uint32_t>(128, GGML_PAD(block_chunks * HTP_DSV4_HC_CHUNK_ELEMS * max_es, 128));
         const uint32_t buf_sz = n_rows * stride;
-        if (2 * buf_sz * kparams->n_hvx <= vtcm_budget) {
+        if ((size_t) 2 * buf_sz * kparams->n_hvx <= vtcm_budget) {
             break;
         }
         block_chunks /= 2;
@@ -5840,7 +5848,7 @@ static bool htp_kparams_solve_dsv4_hc_post_impl(
     while (block_chunks > 16) {
         const uint32_t stride = std::max<uint32_t>(256, GGML_PAD(block_chunks * HTP_DSV4_HC_CHUNK_ELEMS * max_es, 128));
         const uint32_t buf_sz = HTP_DSV4_HC_POST_ROWS * stride;
-        if (2 * buf_sz * kparams->n_hvx <= vtcm_budget) {
+        if ((size_t) 2 * buf_sz * kparams->n_hvx <= vtcm_budget) {
             break;
         }
         block_chunks /= 2;

@@ -509,7 +509,7 @@ static inline void htp_mm_hmx_vtcm_layout_build_core(
         const size_t scratch_area_size = hex_align_up(nc * vec_dot_size, HTP_MM_HMX_TILE_SIZE);
         const size_t res_out_size      = (res_out_elem_size > 0)
             ? hex_align_up(mc * hex_align_up(nc * res_out_elem_size, 128), HTP_MM_HMX_TILE_SIZE) : 0;
-        const size_t min_f32_size = hex_align_up(act_hvx * HTP_MM_DMA_ACT_MULTIPLIER * k * sizeof(float), 128);
+        const size_t min_f32_size = hex_align_up((size_t) act_hvx * HTP_MM_DMA_ACT_MULTIPLIER * k * sizeof(float), 128);
 
         // Group A: Permanent activation tiles and scales
         size_t off_group_a = 0;
@@ -530,7 +530,7 @@ static inline void htp_mm_hmx_vtcm_layout_build_core(
         const size_t group_b_size = off_group_b - off_group_a;
 
         // Group C: Activation prep temporary buffer (overlaps Group B, starting at off_group_a)
-        const size_t max_f32_size = act_hvx * 64 * k * sizeof(float);
+        const size_t max_f32_size = (size_t) act_hvx * 64 * k * sizeof(float);
         const size_t act_f32_size = hex_align_up(hex_smin(max_f32_size, hex_smax(min_f32_size, group_b_size)), 128);
         size_t off_group_c = off_group_a;
         VTCM_LAYOUT_ALLOC(off_group_c, off_act_f32, act_f32_size);
@@ -630,7 +630,7 @@ static inline void htp_mm_hmx_vtcm_layout_build_core(
 
         // Group C: Activation prep temporary buffer (overlaps Group B).
         // Place after weight staging when space permits so chunk-0 weight DMA overlaps activation quant.
-        const size_t max_f32_size  = act_hvx * 64 * k * sizeof(float);
+        const size_t max_f32_size  = (size_t) act_hvx * 64 * k * sizeof(float);
         const size_t avail_after_w = off_group_b - off_after_weights;
         size_t act_f32_size;
         size_t group_c_size;
@@ -790,7 +790,7 @@ static inline void htp_mm_hvx_vtcm_layout_build_ex(
         const uint32_t aligned_tile_size = htp_tensor_get_tile_padded_size(wtype);
         const uint32_t n_k_tiles         = (ne10 + htp_tensor_get_tile_k(wtype) - 1) / htp_tensor_get_tile_k(wtype);
         const uint32_t tile_row_size     = n_k_tiles * aligned_tile_size;
-        size_t src0_sz_per_hvx           = htp_mm_round_up(n_prefetch * tile_row_size, 256);
+        size_t         src0_sz_per_hvx    = htp_mm_round_up((size_t) n_prefetch * tile_row_size, 256);
 
         act_sz = htp_mm_round_up(act_row_size_tiled * act_nrows, 256);
 

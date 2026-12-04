@@ -1,6 +1,8 @@
 #include <HAP_farf.h>
 #include <hexagon_protos.h>
 #include <hexagon_types.h>
+#include <assert.h>
+#include <stdint.h>
 #include <string.h>
 
 #include "hex-common.h"
