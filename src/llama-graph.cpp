@@ -4305,7 +4305,9 @@ ggml_tensor * llm_graph_context::build_rs(
     ggml_tensor * states_all = ggml_get_rows(ctx0, states, state_copy);
 
     // With one state there is no relocation tail. Keep the direct gather for backend fusions.
-    if (n_rs == 1 && n_seqs == 1 && !get_state_rows) {
+    // Only when the gather holds the data: in the from_cache/in_place path the gather is empty
+    // and readers must read the cache view built below.
+    if (n_rs == 1 && n_seqs == 1 && !get_state_rows && !from_cache) {
         ggml_build_forward_expand(gf, states_all);
         return states_all;
     }
