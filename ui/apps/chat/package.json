@@ -159,6 +159,7 @@
 		"vitest-browser-svelte": "2.1.1"
 	},
 	"overrides": {
+		"@sveltejs/kit": "3.2.0",
 		"@storybook/svelte": "10.6.6",
 		"cookie": "1.1.1",
 		"http-server": {
@@ -166,7 +167,7 @@
 		},
 		"cross-spawn": "7.1.1",
 		"katex": "0.19.0",
-		"minimatch": "11.0.8",
+		"minimatch": "11.0.10",
 		"postcss-selector-parser": "7.1.6",
 		"sharp": "0.35.5",
 		"valibot": "1.4.2"
