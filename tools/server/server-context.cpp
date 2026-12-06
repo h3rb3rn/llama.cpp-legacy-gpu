@@ -1811,8 +1811,7 @@ private:
                 /* media_path            */ params_base.media_path,
                 /* media_allow_private   */ params_base.media_allow_private_urls,
                 /* force_pure_content    */ params_base.force_pure_content_parser,
-                /* json_schema           */ params_base.sampling.json_schema
-                /* force_pure_content    */ params_base.force_pure_content_parser,
+                /* json_schema           */ params_base.sampling.json_schema,
                 /* reasoning_effort_allow    */ params_base.reasoning_effort_allow,
                 /* reasoning_effort_fallback */ params_base.reasoning_effort_fallback,
                 /* reasoning_max_tok_floor   */ params_base.reasoning_max_tokens_floor
@@ -2755,11 +2754,11 @@ private:
         const int id_task = slot.task->id;
 
         // the buffers of an evicted checkpoint go to the new one: a fresh vector is zero-filled by resize()
-        std::vector<uint8_t> spare_tgt;
-        std::vector<uint8_t> spare_dft;
-        const auto keep_spare = [&](common_prompt_checkpoint & ckpt) {
-            spare_tgt = std::move(ckpt.data_tgt);
-            spare_dft = std::move(ckpt.data_dft);
+        common_state_data spare_tgt;
+        common_state_data spare_dft;
+        const auto keep_spare = [&](const std::shared_ptr<const common_prompt_checkpoint> & ckpt) {
+            spare_tgt = ckpt->data_tgt;
+            spare_dft = ckpt->data_dft;
         };
 
         // evict checkpoints within min-step of a previous checkpoint, unless they were
@@ -2790,7 +2789,7 @@ private:
             SLT_WRN(slot, "erasing old context checkpoint (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
                     cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
 
-            keep_spare(cur);
+            keep_spare(slot.prompt.checkpoints.front());
             slot.prompt.checkpoints.erase(slot.prompt.checkpoints.begin());
         }
 
@@ -4591,7 +4590,7 @@ private:
                         // skip ordinary mid-prompt checkpoints, unless the batch starts a user
                         // message, we are near the end of the prompt, or --checkpoint-every-nt is due
                         const bool every_nt_due = params_base.checkpoint_every_nt > 0 &&
-                            n_tokens_start >= (slot.prompt.checkpoints.empty() ? 0 : slot.prompt.checkpoints.back().n_tokens) +
+                            n_tokens_start >= (slot.prompt.checkpoints.empty() ? 0 : slot.prompt.checkpoints.back()->n_tokens) +
                                               params_base.checkpoint_every_nt;
                         if (!is_user_start && !near_prompt_end && !every_nt_due) {
                             do_checkpoint = false;

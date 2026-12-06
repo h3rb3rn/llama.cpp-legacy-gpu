@@ -252,6 +252,7 @@ class common_chat_schema_builder {
                 rest.erase(key);
                 return build_node_impl(rest, path);
             }
+        }
 
         if (schema.is_boolean()) {
             if (schema.get<bool>()) {

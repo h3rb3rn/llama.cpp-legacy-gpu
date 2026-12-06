@@ -3154,6 +3154,22 @@ const std::vector<double> & common_speculative_get_synth_probs(const common_spec
     return spec->synth_probs;
 }
 
+std::vector<enum common_speculative_type> common_speculative_get_types(const common_speculative * spec) {
+    GGML_ASSERT(spec);
+    std::vector<enum common_speculative_type> types;
+    for (const auto & impl : spec->impls) {
+        types.push_back(impl->type);
+    }
+    return types;
+}
+
+bool common_speculative_flush_lean(common_speculative * spec, const common_batch & batch) {
+    GGML_UNUSED(spec);
+    GGML_UNUSED(batch);
+    // the upstream driver keeps no deferred lean-prefill catch-up rows
+    return true;
+}
+
 common_params common_base_params_to_speculative(const common_params & params) {
     const bool has_draft = params.speculative.has_dft();
 

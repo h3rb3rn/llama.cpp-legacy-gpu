@@ -1388,7 +1388,7 @@ llama_model_dspark::graph::graph(const llm_graph_params & params) :
         // mask built here is fully open (no hybrid causal/bidirectional
         // complexity -- same masking style as build_attn_inp_no_cache() with
         // causal_attn=false, just backed by a real growing cache instead).
-        cur = build_attn(inp_attn, model.layers[il].wo, model.layers[il].wo_b, model.layers[il].wo_s, Qcur, Kcur, Vcur,
+        cur = build_attn(inp_attn, model.layers[il].wo, model.layers[il].wo_b, Qcur, Kcur, Vcur,
                          nullptr, nullptr, nullptr, kq_scale, il);
         cb(cur, "dspark_attn_out_full", il);
 
@@ -1411,9 +1411,9 @@ llama_model_dspark::graph::graph(const llm_graph_params & params) :
         cur = build_norm(cur, model.layers[il].ffn_norm, nullptr, LLM_NORM_RMS, il);
         cb(cur, "ffn_norm", il);
 
-        cur = build_ffn(cur, model.layers[il].ffn_up, nullptr, model.layers[il].ffn_up_s, model.layers[il].ffn_gate,
-                        nullptr, model.layers[il].ffn_gate_s, model.layers[il].ffn_down, nullptr,
-                        model.layers[il].ffn_down_s, nullptr, LLM_FFN_SILU, LLM_FFN_PAR, il);
+        cur = build_ffn(cur, model.layers[il].ffn_up, nullptr, model.layers[il].ffn_gate,
+                        nullptr, model.layers[il].ffn_down, nullptr,
+                        nullptr, LLM_FFN_SILU, LLM_FFN_PAR, il);
         cb(cur, "ffn_out", il);
 
         cur = ggml_add(ctx0, cur, ffn_inp);
