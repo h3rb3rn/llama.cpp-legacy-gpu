@@ -121,6 +121,57 @@ KV footprint estimate for 64k: 16 attention layers x 4 KV heads x 256 dim x 2
 (K+V) x 65536 tokens x ~1.06 B (q8_0) = **~2.1 GiB**, plus ~50 MiB GDN state per
 sequence. q4_0 KV halves it again.
 
+### Other models on the same device (llama-bench, q8_0 K+V, fa on, 1 rep)
+
+Qwen3.5-9B (8.95 B, qwen35 hybrid, pp256/tg64):
+
+| Quant | threads | pp t/s | tg t/s |
+|-------|--------:|-------:|-------:|
+| Q4_K_M | 4 | 9.07 | 2.45 |
+| Q4_K_M | 6 | 9.14 | 2.36 |
+| Q4_K_M | 8 | 8.73 | 1.95 |
+| **Q4_0** | **4** | ~11 | **2.61** |
+| **Q4_0** | **6** | **11.98** | 2.50 |
+| Q4_K_M + q4_0 KV | 6 | 8.58 | 2.21 |
+
+Qwen3.5-4B (4.21 B, qwen35 hybrid, pp256/tg64):
+
+| Quant | threads | pp t/s | tg t/s |
+|-------|--------:|-------:|-------:|
+| Q4_K_M | 4 | 16.34 | 4.30 |
+| Q4_K_M | 6 | 18.27 | 4.29 |
+| **Q4_0** | **4** | 19.26 | **4.83** |
+| **Q4_0** | **6** | **21.33** | 4.64 |
+
+Gemma-3-270M (268 M, **dense**, pp256/tg64):
+
+| Quant | threads | pp t/s | tg t/s |
+|-------|--------:|-------:|-------:|
+| **Q8_0** | **2** | 422 | **52.73** |
+| Q8_0 | 4 | 344 | 43.14 |
+| **Q8_0** | **6** | **445** | 42.39 |
+| Q4_K_M | 4 | 198 | 43.91 |
+| Q4_K_M | 6 | 235 | 42.48 |
+
+Cross-model summary (best pp / best tg):
+
+| Model | arch | best pp | best tg | best config |
+|-------|------|--------:|--------:|-------------|
+| Gemma-3-270M Q8_0 | dense | 445 | 52.7 | t2 (tg) / t6 (pp) |
+| Qwen3.5-4B Q4_0 | hybrid | 21.3 | 4.83 | t4 (tg) / t6 (pp) |
+| Qwen3.5-9B Q4_0 | hybrid | 12.0 | 2.61 | t4 (tg) / t6 (pp) |
+| Bonsai-27B PTQ1_0 | hybrid | 1.0 | 0.74 | t6 (tg) / t8 (pp) |
+
+Findings:
+- **Q4_0 beats Q4_K_M** for the qwen35 hybrid models (simpler block layout /
+  repack path): +31% pp on 9B, +17% pp / +12% tg on 4B.
+- **Gemma-270M is dense**, so it gets a real batched GEMM and hits 400+ pp t/s
+  (the hybrid qwen35 models are pp-limited by the sequential GDN recurrence).
+  Q8_0 is ~2x faster than Q4_K_M here and near-lossless; **tg peaks at t2**
+  (less thread overhead on a tiny model).
+- For interactive / opencode use, **Qwen3.5-4B Q4_0** (~4.8 tg, ~21 pp) is the
+  practical sweet spot; **Gemma-270M Q8_0** (~53 tg) for fast simple tasks.
+
 ### Correctness / stability verification
 
 - `llama-cli -st -p "The capital of France is" --temp 0` -> coherent reasoning, correct answer.
