@@ -250,6 +250,10 @@ struct llama_layer_nextn {
     struct ggml_tensor * enorm                 = nullptr;
     struct ggml_tensor * hnorm                 = nullptr;
     struct ggml_tensor * shared_head_head      = nullptr;
+    struct ggml_tensor * draft_head            = nullptr;  // ARC-LAB: [n_embd, K] rows of the LM head for top-K tokens
+    struct ggml_tensor * draft_head_ids        = nullptr;  // ARC-LAB: I32 [K] vocab id of each row
+    struct ggml_tensor * shared_head_head_s    = nullptr;
+    struct ggml_tensor * shared_head_head_in_s = nullptr;
     struct ggml_tensor * shared_head_norm      = nullptr;
 
     // qwen4exp: the MTP block collapses its hyper-connection streams with its own mixer
@@ -689,6 +693,59 @@ struct llama_layer {
     struct llama_layer_nextn nextn;
 
     struct llama_layer_switch_lora switch_lora;
+
+    // per-tensor output/input scales (prism models; nullptr when the GGUF has none)
+    struct ggml_tensor * dspark_markov_w2_s = nullptr;
+    struct ggml_tensor * eh_proj_in_s = nullptr;
+    struct ggml_tensor * eh_proj_s = nullptr;
+    struct ggml_tensor * fc_in_s = nullptr;
+    struct ggml_tensor * fc_s = nullptr;
+    struct ggml_tensor * ffn_down_exps_in_s = nullptr;
+    struct ggml_tensor * ffn_down_exps_s = nullptr;
+    struct ggml_tensor * ffn_down_in_s = nullptr;
+    struct ggml_tensor * ffn_down_s = nullptr;
+    struct ggml_tensor * ffn_down_shexp_in_s = nullptr;
+    struct ggml_tensor * ffn_down_shexp_s = nullptr;
+    struct ggml_tensor * ffn_gate_exps_in_s = nullptr;
+    struct ggml_tensor * ffn_gate_exps_s = nullptr;
+    struct ggml_tensor * ffn_gate_in_s = nullptr;
+    struct ggml_tensor * ffn_gate_s = nullptr;
+    struct ggml_tensor * ffn_gate_shexp_in_s = nullptr;
+    struct ggml_tensor * ffn_gate_shexp_s = nullptr;
+    struct ggml_tensor * ffn_up_exps_in_s = nullptr;
+    struct ggml_tensor * ffn_up_exps_s = nullptr;
+    struct ggml_tensor * ffn_up_in_s = nullptr;
+    struct ggml_tensor * ffn_up_s = nullptr;
+    struct ggml_tensor * ffn_up_shexp_in_s = nullptr;
+    struct ggml_tensor * ffn_up_shexp_s = nullptr;
+    struct ggml_tensor * lilicorr_attn_out_proj_s = nullptr;
+    struct ggml_tensor * lilicorr_context_proj_s = nullptr;
+    struct ggml_tensor * lilicorr_mlp_0_s = nullptr;
+    struct ggml_tensor * lilicorr_mlp_2_s = nullptr;
+    struct ggml_tensor * lilicorr_pass_hidden_proj_s = nullptr;
+    struct ggml_tensor * lilicorr_token_proj_s = nullptr;
+    struct ggml_tensor * output_in_s = nullptr;
+    struct ggml_tensor * output_s = nullptr;
+    struct ggml_tensor * ssm_alpha_in_s = nullptr;
+    struct ggml_tensor * ssm_alpha_s = nullptr;
+    struct ggml_tensor * ssm_beta_in_s = nullptr;
+    struct ggml_tensor * ssm_beta_s = nullptr;
+    struct ggml_tensor * ssm_in_in_s = nullptr;
+    struct ggml_tensor * ssm_in_s = nullptr;
+    struct ggml_tensor * ssm_out_in_s = nullptr;
+    struct ggml_tensor * ssm_out_s = nullptr;
+    struct ggml_tensor * wk_in_s = nullptr;
+    struct ggml_tensor * wk_s = nullptr;
+    struct ggml_tensor * wo_in_s = nullptr;
+    struct ggml_tensor * wo_s = nullptr;
+    struct ggml_tensor * wq_in_s = nullptr;
+    struct ggml_tensor * wqkv_gate_in_s = nullptr;
+    struct ggml_tensor * wqkv_gate_s = nullptr;
+    struct ggml_tensor * wqkv_in_s = nullptr;
+    struct ggml_tensor * wqkv_s = nullptr;
+    struct ggml_tensor * wq_s = nullptr;
+    struct ggml_tensor * wv_in_s = nullptr;
+    struct ggml_tensor * wv_s = nullptr;
 };
 
 struct llama_device {
@@ -943,6 +1000,22 @@ struct llama_model {
     struct ggml_tensor * res_scale_in   = nullptr;
     struct ggml_tensor * res_scale_in_b = nullptr;
 
+    // dspark GIDD log-SNR conditioning (only when hparams.dspark_log_snr_conditioning)
+    struct ggml_tensor * dspark_mode_embedding = nullptr;  // selected request mode, added only to draft input
+    struct ggml_tensor * dspark_log_snr_fc1_w = nullptr; // [128 -> n_embd]
+    struct ggml_tensor * dspark_log_snr_fc1_b = nullptr;
+    struct ggml_tensor * dspark_log_snr_fc2_w = nullptr; // [n_embd -> n_embd]
+    struct ggml_tensor * dspark_log_snr_fc2_b = nullptr;
+
+    // AngelSpec DFly: per-draft-layer target-context fusion + TreeFlash predecessor correction.
+    // dfly_layer_fusion is the discriminant: present => DFly, absent => plain DFlash/DSpark.
+    struct ggml_tensor * dfly_layer_fusion  = nullptr; // [n_ctx_feat, n_layer] fusion logits
+    struct ggml_tensor * dfly_ctx_norm      = nullptr; // post-fusion context norm (replaces output_norm_enc)
+    struct ggml_tensor * dfly_hc_hidden_norm = nullptr;
+    struct ggml_tensor * dfly_hc_embed_norm  = nullptr;
+    struct ggml_tensor * dfly_hc_gate        = nullptr; // [2*n_embd, n_ff_hc]
+    struct ggml_tensor * dfly_hc_up          = nullptr; // [2*n_embd, n_ff_hc]
+    struct ggml_tensor * dfly_hc_down        = nullptr; // [n_ff_hc, n_embd]
     struct ggml_tensor * dflash_selector_prev   = nullptr;
     struct ggml_tensor * dflash_selector_next   = nullptr;
     struct ggml_tensor * dflash_selector_hidden = nullptr;
@@ -984,6 +1057,23 @@ struct llama_model {
     struct ggml_tensor * dense_2_out_layers   = nullptr;
     struct ggml_tensor * dense_2_out_layers_b = nullptr;
     struct ggml_tensor * dense_3_out_layers   = nullptr;
+
+    // dspark drafter: target-feature projection + auxiliary heads (output-level,
+    // not per-layer -- the trunk decoder layers reuse the standard llama_layer
+    // attn_*/ffn_* fields above like any dense Qwen3-style stack).
+    struct ggml_tensor * dspark_fc                = nullptr;  // [n_capture*n_embd -> n_embd]
+    struct ggml_tensor * dspark_hidden_norm       = nullptr;  // RMSNorm after fc
+    struct ggml_tensor * dspark_markov_head_a     = nullptr;  // low-rank logit-bias factor A
+    struct ggml_tensor * dspark_markov_head_b     = nullptr;  // low-rank logit-bias factor B
+    struct ggml_tensor * dspark_confidence_head   = nullptr;  // accept-rate predictor
+    struct ggml_tensor * dspark_confidence_head_b = nullptr;
+    struct ggml_tensor * dspark_corr_hnorm        = nullptr;
+    struct ggml_tensor * dspark_corr_enorm        = nullptr;
+    struct ggml_tensor * dspark_corr_gate         = nullptr;
+    struct ggml_tensor * dspark_corr_up           = nullptr;
+    struct ggml_tensor * dspark_corr_down         = nullptr;
+
+    // GIDD log-SNR conditioning (present only when hparams.dspark_log_snr_conditioning).
 
     // gguf metadata
     std::unordered_map<std::string, std::string> gguf_kv;

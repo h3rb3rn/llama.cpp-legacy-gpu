@@ -7,6 +7,8 @@
 #include <cmath>
 #include <algorithm>
 #include <cstdint>
+#include <functional>
+#include <iterator>
 #include <limits>
 #include <set>
 #include <numeric>

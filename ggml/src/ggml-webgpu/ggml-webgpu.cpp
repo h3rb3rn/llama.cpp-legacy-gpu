@@ -5488,6 +5488,12 @@ static bool ggml_backend_webgpu_device_supports_op(ggml_backend_dev_t dev, const
             break;
         case GGML_OP_GATED_DELTA_NET:
             {
+                const bool rows_mode = op->src[6] != nullptr && op->src[6]->type == GGML_TYPE_I32;
+                const bool raw_gates = op->src[6] == nullptr && ggml_get_op_params_i32(op, 1) != 0;
+                if (rows_mode || raw_gates) {
+                    supports_op = false; // rows-indexed state read / raw gates not implemented here
+                    break;
+                }
                 const uint32_t s_v = (uint32_t) src2->ne[0];
                 supports_op = op->type == GGML_TYPE_F32 && src0->type == GGML_TYPE_F32 && src1->type == GGML_TYPE_F32 &&
                               src2->type == GGML_TYPE_F32 && op->src[3]->type == GGML_TYPE_F32 &&
