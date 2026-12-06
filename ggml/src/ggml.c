@@ -6818,7 +6818,6 @@ struct ggml_tensor * ggml_gated_delta_net_replay(
 
     return result;
 }
-}
 
 // ggml_lightning_indexer
 
